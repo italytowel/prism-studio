@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prism — Kinetic Light Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            prism: {
+              bg: '#06070A',
+              panel: '#0D0F14',
+              surface: '#151821',
+              border: '#222734',
+              accent: '#818CF8',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Precision studio range sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: #222734;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #F8FAFC;
+      border: 2px solid #818CF8;
+      box-shadow: 0 0 8px rgba(129, 140, 248, 0.45);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+      background: #FFFFFF;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #F8FAFC;
+      border: 2px solid #818CF8;
+      cursor: pointer;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Subtle custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #222734;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #333B4F;
+    }
+  </style>
+</head>
+<body class="bg-prism-bg text-slate-200 font-sans antialiased selection:bg-indigo-500/30 selection:text-indigo-200 overflow-x-hidden">
+
+  <!-- Main Responsive Studio Layout -->
+  <div class="min-h-screen lg:h-screen flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT / MAIN: Optical Light Viewport -->
+    <main class="relative flex-1 flex flex-col min-h-[56vh] lg:min-h-0 bg-prism-bg select-none overflow-hidden" id="stageContainer">
+      
+      <!-- Top Studio Header -->
+      <header class="z-20 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-prism-border/90 bg-prism-panel/85 backdrop-blur-md">
+        <!-- Brand Mark: 3-Dot Triangular Prism Emblem -->
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-center shadow-inner relative group">
+            <div class="absolute inset-0 rounded-xl bg-indigo-400/10 blur-sm opacity-75 group-hover:opacity-100 transition"></div>
+            <svg class="w-4 h-4 relative z-10" viewBox="0 0 24 24" fill="none">
+              <circle cx="7.5" cy="8.5" r="2.6" fill="#F8FAFC" />
+              <circle cx="16.5" cy="8.5" r="2.6" fill="#A5B4FC" />
+              <circle cx="12" cy="16.5" r="2.6" fill="#38BDF8" />
+            </svg>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-base font-semibold tracking-tight text-white">Prism</h1>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider bg-indigo-500/10 text-indigo-300 border border-indigo-500/25">
+              Kinetic Light Studio
+            </span>
+          </div>
+        </div>
+
+        <!-- Viewport Utility Controls & Quick Exports -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <!-- Dark Optical vs Light Gallery Surface Toggle -->
+          <button id="themeSurfaceBtn" type="button" title="Switch Stage Surface (Dark Optical / Light Gallery)"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-prism-surface hover:bg-slate-800 text-slate-300 border border-prism-border transition flex items-center gap-1.5">
+            <span id="surfaceDot" class="w-2 h-2 rounded-full bg-slate-900"></span>
+            <span id="surfaceLabel">Light Gallery</span>
+          </button>
+
+          <!-- Reticle / Optical Guides Toggle -->
+          <button id="toggleGuidesBtn" type="button" title="Toggle Optical Polar Reticle"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-prism-surface hover:bg-slate-800 text-slate-300 border border-prism-border transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="9" stroke-dasharray="2.5 2.5"/>
+              <circle cx="12" cy="12" r="3.6"/>
+              <line x1="12" y1="2" x2="12" y2="22"/>
+              <line x1="2" y1="12" x2="22" y2="12"/>
+            </svg>
+            <span class="hidden sm:inline">Reticle</span>
+          </button>
+
+          <!-- Cursor Light Interaction Toggle -->
+          <button id="cursorInteractBtn" type="button" title="Toggle Pointer Light Attraction & Refraction"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-500/40 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-indigo-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke-linecap="round"/>
+            </svg>
+            <span class="hidden md:inline">Pointer Light</span>
+          </button>
+
+          <!-- Play / Pause -->
+          <button id="playPauseBtn" type="button"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-950 hover:bg-slate-200 transition flex items-center gap-1.5 font-semibold shadow-sm">
+            <span id="playPauseIcon">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+            </span>
+            <span id="playPauseText">Pause</span>
+          </button>
+
+          <div class="h-4 w-px bg-prism-border mx-0.5 hidden sm:block"></div>
+
+          <!-- Header Quick Exports -->
+          <button id="headerExportSvgBtn" type="button"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-prism-surface hover:bg-slate-800 text-slate-200 border border-prism-border transition">
+            Export SVG
+          </button>
+          <button id="headerExportAnimBtn" type="button"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-prism-surface hover:bg-slate-800 text-indigo-300 border border-prism-border transition hidden sm:inline-flex">
+            Animated SVG
+          </button>
+          <button id="headerCopyTokensBtn" type="button"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-prism-surface hover:bg-slate-800 text-slate-300 border border-prism-border transition hidden xl:inline-flex">
+            Copy Tokens
+          </button>
+        </div>
+      </header>
+
+      <!-- Live Optical Stage -->
+      <div id="opticalCanvas" class="relative flex-1 flex items-center justify-center p-4 sm:p-8 transition-colors duration-300 cursor-crosshair" style="background-color: #F4F5F8;">
+        
+        <!-- Ambient Radial Core Glow Backdrop -->
+        <div id="ambientHalo" class="absolute w-[340px] h-[340px] sm:w-[440px] sm:h-[440px] rounded-full pointer-events-none transition-opacity duration-300"
+             style="background: radial-gradient(circle, rgba(129,140,248,0.12) 0%, rgba(56,189,248,0.04) 42%, transparent 72%);">
+        </div>
+
+        <!-- Subtle Optical Micro-Grid -->
+        <div id="gridOverlay" class="absolute inset-0 pointer-events-none opacity-15 transition-opacity duration-300"
+             style="background-image: radial-gradient(#334155 1px, transparent 1px); background-size: 28px 28px;">
+        </div>
+
+        <!-- High-Precision Parametric SVG Stage -->
+        <svg id="prismSvg" viewBox="-300 -300 600 600" class="w-full h-full max-w-[540px] max-h-[540px] overflow-visible relative z-10">
+          <defs>
+            <!-- Soft Atmospheric Light Bloom Filter -->
+            <filter id="lightBloomFilter" x="-45%" y="-45%" width="190%" height="190%">
+              <feGaussianBlur id="bloomBlurStd" in="SourceGraphic" stdDeviation="5.5" result="blur1" />
+              <feGaussianBlur id="bloomBlurWide" in="SourceGraphic" stdDeviation="14" result="blur2" />
+              <feMerge>
+                <feMergeNode in="blur2" />
+                <feMergeNode in="blur1" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+
+            <!-- Radial Falloff Mask / Gradient Helper -->
+            <radialGradient id="coreApertureGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0" />
+              <stop offset="38%" stop-color="#818CF8" stop-opacity="0.16" />
+              <stop offset="42%" stop-color="#38BDF8" stop-opacity="0.06" />
+              <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <!-- Optical Polar Construction Reticle -->
+          <g id="reticleLayer" class="transition-opacity duration-200" opacity="0.45">
+            <circle cx="0" cy="0" r="190" fill="url(#coreApertureGlow)" />
+            <line x1="-260" y1="0" x2="260" y2="0" stroke="#334155" stroke-width="0.7" stroke-dasharray="2 4" />
+            <line x1="0" y1="-260" x2="0" y2="260" stroke="#334155" stroke-width="0.7" stroke-dasharray="2 4" />
+            <circle id="reticleOuter" cx="0" cy="0" r="190" fill="none" stroke="#475569" stroke-width="0.8" stroke-dasharray="3 4" />
+            <circle id="reticleMid" cx="0" cy="0" r="133" fill="none" stroke="#334155" stroke-width="0.6" stroke-dasharray="2 6" />
+            <circle id="reticleInner" cx="0" cy="0" r="76" fill="none" stroke="#818CF8" stroke-width="0.95" stroke-dasharray="3 3" />
+            <!-- 3-Dot Micro Origin Emblem at Dead Center -->
+            <circle cx="-3.5" cy="-2.2" r="1.1" fill="#818CF8" opacity="0.75" />
+            <circle cx="3.5" cy="-2.2" r="1.1" fill="#38BDF8" opacity="0.75" />
+            <circle cx="0" cy="3.5" r="1.1" fill="#F8FAFC" opacity="0.75" />
+          </g>
+
+          <!-- Chromatic Aberration / RGB Split Layers (used when RGB Split spectral mode is active) -->
+          <g id="chromaRedGroup" opacity="0" style="mix-blend-mode: screen;"></g>
+          <g id="chromaBlueGroup" opacity="0" style="mix-blend-mode: screen;"></g>
+
+          <!-- Primary Luminous Spoke / Dot Layer -->
+          <g id="primaryLightGroup" filter="url(#lightBloomFilter)"></g>
+        </svg>
+
+        <!-- Bottom Stage Optical Readout Bar -->
+        <div class="absolute bottom-3.5 left-4 right-4 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400 pointer-events-none z-20">
+          <div class="flex items-center gap-3 bg-prism-panel/80 backdrop-blur-md px-3 py-1 rounded-full border border-prism-border/80">
+            <span id="hudSpokes">32 SPOKES</span>
+            <span class="text-slate-600">•</span>
+            <span id="hudGap">40% APERTURE</span>
+            <span class="text-slate-600 hidden sm:inline">•</span>
+            <span id="hudDots" class="hidden sm:inline">8 NODES/RAY</span>
+          </div>
+          <div class="flex items-center gap-2 bg-prism-panel/80 backdrop-blur-md px-3 py-1 rounded-full border border-prism-border/80">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" id="liveIndicatorDot"></span>
+            <span id="hudStateLabel">IDLE · REFRACTION RIPPLE</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT: Glassmorphic Optical Inspector Panel -->
+    <aside class="w-full lg:w-[395px] xl:w-[415px] bg-prism-panel/95 backdrop-blur-xl border-t lg:border-t-0 lg:border-l border-prism-border flex flex-col lg:h-screen overflow-y-auto">
+      
+      <div class="p-5 space-y-6">
+
+        <!-- 1. PRISM AI MOTION STATES -->
+        <section class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Prism AI Light States</h2>
+            <button id="resetAllBtn" type="button" class="text-[11px] font-mono text-indigo-400 hover:text-indigo-300 transition">
+              Reset Defaults
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5" id="presetGrid">
+            <button type="button" data-preset="refractionRipple"
+              class="preset-btn px-2.5 py-2 rounded-lg text-left border transition bg-indigo-500/15 border-indigo-400/60 text-white">
+              <div class="text-xs font-medium">Refraction Ripple</div>
+              <div class="text-[10px] text-indigo-200/75 mt-0.5">Idle / Ambient</div>
+            </button>
+
+            <button type="button" data-preset="photonStream"
+              class="preset-btn px-2.5 py-2 rounded-lg text-left border transition bg-prism-surface border-prism-border text-slate-300 hover:border-slate-600">
+              <div class="text-xs font-medium">Photon Stream</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Thinking / Processing</div>
+            </button>
+
+            <button type="button" data-preset="dotCoalescence"
+              class="preset-btn px-2.5 py-2 rounded-lg text-left border transition bg-prism-surface border-prism-border text-slate-300 hover:border-slate-600">
+              <div class="text-xs font-medium">Dot Coalescence</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Forming / Awakening</div>
+            </button>
+
+            <button type="button" data-preset="harmonicVoice"
+              class="preset-btn px-2.5 py-2 rounded-lg text-left border transition bg-prism-surface border-prism-border text-slate-300 hover:border-slate-600">
+              <div class="text-xs font-medium">Harmonic Voice</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Listening / Responding</div>
+            </button>
+
+            <button type="button" data-preset="causticOrbit"
+              class="preset-btn px-2.5 py-2 rounded-lg text-left border transition bg-prism-surface border-prism-border text-slate-300 hover:border-slate-600">
+              <div class="text-xs font-medium">Caustic Shimmer</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Optical Interference</div>
+            </button>
+
+            <button type="button" data-preset="prismFocus"
+              class="preset-btn px-2.5 py-2 rounded-lg text-left border transition bg-prism-surface border-prism-border text-slate-300 hover:border-slate-600">
+              <div class="text-xs font-medium">Prism Focus</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Aperture Convergence</div>
+            </button>
+          </div>
+        </section>
+
+        <hr class="border-prism-border" />
+
+        <!-- 2. DOT-TO-BEAM LIGHT MORPHING -->
+        <section class="space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Dot-to-Beam Morphing</h2>
+            <span class="text-[10px] font-mono text-indigo-300">Particles ↔ Rays</span>
+          </div>
+
+          <!-- Dot -> Ray Coalescence Morph -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center text-xs">
+              <label for="morphSlider" class="text-slate-300">Dot → Beam Coalescence</label>
+              <div class="flex items-center gap-1.5">
+                <span id="morphVal" class="font-mono text-indigo-300 font-medium tabular-nums">35%</span>
+                <button type="button" data-reset-key="morph" class="reset-param text-[10px] text-slate-500 hover:text-slate-300" title="Reset">↺</button>
+              </div>
+            </div>
+            <input id="morphSlider" type="range" min="0" max="100" step="1" value="35" />
+            <div class="flex justify-between text-[10px] font-mono text-slate-500">
+              <span>0% Pure Dots</span>
+              <span>50% Capsules</span>
+              <span>100% Solid Rays</span>
+            </div>
+          </div>
+
+          <!-- Photon Nodes per Spoke -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center text-xs">
+              <label for="dotsPerSpokeSlider" class="text-slate-300">Photon Nodes per Spoke</label>
+              <div class="flex items-center gap-1.5">
+                <span id="dotsPerSpokeVal" class="font-mono text-slate-300 tabular-nums">8</span>
+                <button type="button" data-reset-key="dotsPerSpoke" class="reset-param text-[10px] text-slate-500 hover:text-slate-300" title="Reset">↺</button>
+              </div>
+            </div>
+            <input id="dotsPerSpokeSlider" type="range" min="3" max="18" step="1" value="8" />
+          </div>
+
+          <!-- Radial Size Taper -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center text-xs">
+              <label for="taperSlider" class="text-slate-300">Radial Size Taper</label>
+              <div class="flex items-center gap-1.5">
+                <span id="taperVal" class="font-mono text-slate-300 tabular-nums">+25%</span>
+                <button type="button" data-reset-key="taper" class="reset-param text-[10px] text-slate-500 hover:text-slate-300" title="Reset">↺</button>
+              </div>
+            </div>
+            <input id="taperSlider" type="range" min="-80" max="100" step="2" value="25" />
+          </div>
+        </section>
+
+        <hr class="border-prism-border" />
+
+        <!-- 3. OPTICAL DISPERSION & LUMINESCENCE -->
+        <section class="space-y-3.5">
+          <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Spectral & Optical Light</h2>
+
+          <!-- Spectral Mode Selector -->
+          <div class="grid grid-cols-2 gap-1.5" id="spectralGrid">
+            <button type="button" data-spectral="pureWhite"
+              class="spectral-btn px-2.5 py-2 rounded-lg text-xs font-medium text-left border transition bg-prism-surface border-prism-border text-slate-300 hover:border-slate-600 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-white shadow-[0_0_8px_#fff]"></span>
+              <span class="truncate">Pure Luminescence</span>
+            </button>
+
+            <button type="button" data-spectral="prismSpectral"
+              class="spectral-btn px-2.5 py-2 rounded-lg text-xs font-medium text-left border transition bg-indigo-500/15 border-indigo-400/60 text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-cyan-400 via-indigo-400 to-fuchsia-400"></span>
+              <span class="truncate">Prism Refraction</span>
+            </button>
+
+            <button type="button" data-spectral="rgbSplit"
+              class="spectral-btn px-2.5 py-2 rounded-lg text-xs font-medium text-left border transition bg-prism-surface border-prism-border text-slate-300 hover:border-slate-600 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-rose-500 via-emerald-400 to-blue-500"></span>
+              <span class="truncate">RGB Lens Split</span>
+            </button>
+
+            <button type="button" data-spectral="bioluminescent"
+              class="spectral-btn px-2.5 py-2 rounded-lg text-xs font-medium text-left border transition bg-prism-surface border-prism-border text-slate-300 hover:border-slate-600 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-teal-300 to-violet-500"></span>
+              <span class="truncate">AI Teal-Violet</span>
+            </button>
+          </div>
+
+          <!-- Spectral Dispersion Spread -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center text-xs">
+              <label for="dispersionSlider" class="text-slate-300">Spectral Dispersion Spread</label>
+              <div class="flex items-center gap-1.5">
+                <span id="dispersionVal" class="font-mono text-slate-300 tabular-nums">45%</span>
+                <button type="button" data-reset-key="dispersion" class="reset-param text-[10px] text-slate-500 hover:text-slate-300" title="Reset">↺</button>
+              </div>
+            </div>
+            <input id="dispersionSlider" type="range" min="0" max="100" step="1" value="45" />
+          </div>
+
+          <!-- Bloom / Glow Intensity -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center text-xs">
+              <label for="bloomSlider" class="text-slate-300">Optical Bloom / Halo</label>
+              <div class="flex items-center gap-1.5">
+                <span id="bloomVal" class="font-mono text-slate-300 tabular-nums">55%</span>
+                <button type="button" data-reset-key="bloom" class="reset-param text-[10px] text-slate-500 hover:text-slate-300" title="Reset">↺</button>
+              </div>
+            </div>
+            <input id="bloomSlider" type="range" min="0" max="100" step="1" value="55" />
+          </div>
+
+          <!-- Light Falloff / Opacity Gradient -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center text-xs">
+              <label for="falloffSlider" class="text-slate-300">Radial Light Falloff</label>
+              <div class="flex items-center gap-1.5">
+                <span id="falloffVal" class="font-mono text-slate-300 tabular-nums">30%</span>
+                <button type="button" data-reset-key="falloff" class="reset-param text-[10px] text-slate-500 hover:text-slate-300" title="Reset">↺</button>
+              </div>
+            </div>
+            <input id="falloffSlider" type="range" min="-80" max="80" step="2" value="30" />
+            <div class="flex justify-between text-[10px] font-mono text-slate-500">
+              <span>Core Fade</span>
+              <span>Even</span>
+              <span>Tip Fade</span>
+            </div>
+          </div>
+        </section>
+
+        <hr class="border-prism-border" />
+
+        <!-- 4. RADIAL GEOMETRY & DYNAMICS -->
+        <section class="space-y-3.5">
+          <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Aperture Geometry & Kinetics</h2>
+
+          <!-- Spoke Count -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center text-xs">
+              <label for="spokeCountSlider" class="text-slate-300">Spoke Count</label>
+              <div class="flex items-center gap-1.5">
+                <span id="spokeCountVal" class="font-mono text-indigo-300 font-medium tabular-nums">32</span>
+                <button type="button" data-reset-key="spokeCount" class="reset-param text-[10px] text-slate-500 hover:text-slate-300" title="Reset to 32">↺</button>
+              </div>
+            </div>
+            <input id="spokeCountSlider" type="range" min="8" max="64" step="1" value="32" />
+          </div>
+
+          <!-- Center Gap % -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center text-xs">
+              <label for="centerGapSlider" class="text-slate-300">Center Aperture Gap</label>
+              <div class="flex items-center gap-1.5">
+                <span id="centerGapVal" class="font-mono text-indigo-300 font-medium tabular-nums">40%</span>
+                <button type="button" data-reset-key="centerGap" class="reset-param text-[10px] text-slate-500 hover:text-slate-300" title="Reset to 40%">↺</button>
+              </div>
+            </div>
+            <input id="centerGapSlider" type="range" min="0" max="75" step="1" value="40" />
+          </div>
+
+          <!-- Base Thickness / Dot Radius -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center text-xs">
+              <label for="thicknessSlider" class="text-slate-300">Base Dot Radius / Ray Width</label>
+              <div class="flex items-center gap-1.5">
+                <span id="thicknessVal" class="font-mono text-slate-300 tabular-nums">3.5px</span>
+                <button type="button" data-reset-key="thickness" class="reset-param text-[10px] text-slate-500 hover:text-slate-300" title="Reset">↺</button>
+              </div>
+            </div>
+            <input id="thicknessSlider" type="range" min="1" max="12" step="0.5" value="3.5" />
+          </div>
+
+          <!-- Motion Speed -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center text-xs">
+              <label for="speedSlider" class="text-slate-300">Motion Speed</label>
+              <div class="flex items-center gap-1.5">
+                <span id="speedVal" class="font-mono text-slate-300 tabular-nums">1.0x</span>
+                <button type="button" data-reset-key="speed" class="reset-param text-[10px] text-slate-500 hover:text-slate-300" title="Reset">↺</button>
+              </div>
+            </div>
+            <input id="speedSlider" type="range" min="0" max="3" step="0.1" value="1.0" />
+          </div>
+
+          <!-- Light Amplitude / Energy -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center text-xs">
+              <label for="amplitudeSlider" class="text-slate-300">Light Energy / Amplitude</label>
+              <div class="flex items-center gap-1.5">
+                <span id="amplitudeVal" class="font-mono text-slate-300 tabular-nums">65%</span>
+                <button type="button" data-reset-key="amplitude" class="reset-param text-[10px] text-slate-500 hover:text-slate-300" title="Reset">↺</button>
+              </div>
+            </div>
+            <input id="amplitudeSlider" type="range" min="0" max="100" step="1" value="65" />
+          </div>
+
+          <!-- Spiral Twist Angle -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center text-xs">
+              <label for="twistSlider" class="text-slate-300">Refraction Twist Angle</label>
+              <div class="flex items-center gap-1.5">
+                <span id="twistVal" class="font-mono text-slate-300 tabular-nums">0°</span>
+                <button type="button" data-reset-key="twist" class="reset-param text-[10px] text-slate-500 hover:text-slate-300" title="Reset">↺</button>
+              </div>
+            </div>
+            <input id="twistSlider" type="range" min="-45" max="45" step="1" value="0" />
+          </div>
+        </section>
+
+        <hr class="border-prism-border" />
+
+        <!-- 5. EXPORT & DESIGN TOKENS -->
+        <section class="space-y-2.5 pb-2">
+          <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Export Production Assets</h2>
+
+          <button id="exportSvgBtn" type="button"
+            class="w-full py-2.5 px-3 rounded-lg bg-white hover:bg-slate-100 text-slate-950 font-semibold text-xs transition flex items-center justify-center gap-2 shadow-sm">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Export Static Frame (.SVG)
+          </button>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button id="exportAnimSvgBtn" type="button"
+              class="py-2 px-2.5 rounded-lg bg-prism-surface hover:bg-slate-800 text-indigo-200 border border-prism-border font-medium text-xs transition flex items-center justify-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="5 3 19 12 5 21 5 3" stroke-linejoin="round"/>
+              </svg>
+              Animated SVG
+            </button>
+
+            <button id="copyTokensBtn" type="button"
+              class="py-2 px-2.5 rounded-lg bg-prism-surface hover:bg-slate-800 text-slate-200 border border-prism-border font-medium text-xs transition flex items-center justify-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              Copy Tokens
+            </button>
+          </div>
+        </section>
+
+      </div>
+    </aside>
+  </div>
+
+  <!-- Non-blocking Studio Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div class="px-4 py-2.5 rounded-xl bg-slate-900/95 border border-indigo-500/40 text-xs font-medium text-white shadow-2xl backdrop-blur-md flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-indigo-400 shadow-[0_0_8px_#818CF8]"></span>
+      <span id="toastMsg">Exported SVG</span>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Prism — Kinetic Light Studio
+     * Parametric SVG Optical & Particle-to-Spoke Motion Engine
+     */
+    (() => {
+      const DEFAULT_STATE = {
+        spokeCount: 32,
+        centerGap: 40,          // % of outer radius
+        outerRadius: 190,       // SVG coordinate units
+        thickness: 3.5,         // base dot radius / half-beam width (px)
+        dotsPerSpoke: 8,        // 3 to 18 discrete photon nodes per spoke
+        morph: 35,              // 0% = discrete dots, 50% = photon capsules, 100% = solid light beams
+        taper: 25,              // -80% to +100% radial size progression
+        spectralMode: 'prismSpectral', // 'pureWhite' | 'prismSpectral' | 'rgbSplit' | 'bioluminescent'
+        dispersion: 45,         // 0% to 100% chromatic spread
+        bloom: 55,              // 0% to 100% optical glow intensity
+        falloff: 30,            // -80% (fade core) to +80% (fade tips)
+        preset: 'refractionRipple', // 'refractionRipple' | 'photonStream' | 'dotCoalescence' | 'harmonicVoice' | 'causticOrbit' | 'prismFocus'
+        speed: 1.0,
+        amplitude: 65,          // 0% to 100%
+        twist: 0,               // -45 to +45 deg
+        isPlaying: true,
+        showReticle: true,
+        darkSurface: false,
+        cursorInteract: true
+      };
+
+      let state = { ...DEFAULT_STATE };
+
+      // Animation & Pointer State
+      let elapsedTime = 0;
+      let lastTimestamp = null;
+      let pointer = { x: 0, y: 0, active: false, strength: 0 };
+
+      // Node Pools
+      let primaryNodes = []; // [spokeIdx][nodeIdx] -> SVG <line> (rendered with round caps so zero-length = exact circle!)
+      let redNodes = [];
+      let blueNodes = [];
+
+      // Cached DOM Elements
+      const opticalCanvas = document.getElementById('opticalCanvas');
+      const prismSvg = document.getElementById('prismSvg');
+      const primaryLightGroup = document.getElementById('primaryLightGroup');
+      const chromaRedGroup = document.getElementById('chromaRedGroup');
+      const chromaBlueGroup = document.getElementById('chromaBlueGroup');
+      const reticleLayer = document.getElementById('reticleLayer');
+      const reticleOuter = document.getElementById('reticleOuter');
+      const reticleMid = document.getElementById('reticleMid');
+      const reticleInner = document.getElementById('reticleInner');
+      const bloomBlurStd = document.getElementById('bloomBlurStd');
+      const bloomBlurWide = document.getElementById('bloomBlurWide');
+      const ambientHalo = document.getElementById('ambientHalo');
+      const gridOverlay = document.getElementById('gridOverlay');
+
+      // Toast helper
+      let toastTimer = null;
+      function notify(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toastMsg').textContent = msg;
+        toast.classList.remove('opacity-0', 'translate-y-2');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+        }, 2300);
+      }
+
+      /**
+       * Build SVG <line> node pools.
+       * Using <line stroke-linecap="round"> lets every particle morph seamlessly from a
+       * perfect circle (when x1===x2 && y1===y2, diameter = stroke-width) to an elongated
+       * photon capsule, to a continuous solid spoke ray at 100% coalescence!
+       */
+      function rebuildNodePools() {
+        primaryLightGroup.innerHTML = '';
+        chromaRedGroup.innerHTML = '';
+        chromaBlueGroup.innerHTML = '';
+        primaryNodes = [];
+        redNodes = [];
+        blueNodes = [];
+
+        const fragMain = document.createDocumentFragment();
+        const fragRed = document.createDocumentFragment();
+        const fragBlue = document.createDocumentFragment();
+
+        const isRgbSplit = state.spectralMode === 'rgbSplit';
+
+        for (let s = 0; s < state.spokeCount; s++) {
+          const spokeMain = [];
+          const spokeRed = [];
+          const spokeBlue = [];
+
+          for (let d = 0; d < state.dotsPerSpoke; d++) {
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('stroke-linecap', 'round');
+            fragMain.appendChild(line);
+            spokeMain.push(line);
+
+            if (isRgbSplit) {
+              const rLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+              rLine.setAttribute('stroke-linecap', 'round');
+              rLine.setAttribute('stroke', '#FF2A6D');
+              fragRed.appendChild(rLine);
+              spokeRed.push(rLine);
+
+              const bLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+              bLine.setAttribute('stroke-linecap', 'round');
+              bLine.setAttribute('stroke', '#05D9E8');
+              fragBlue.appendChild(bLine);
+              spokeBlue.push(bLine);
+            }
+          }
+
+          primaryNodes.push(spokeMain);
+          redNodes.push(spokeRed);
+          blueNodes.push(spokeBlue);
+        }
+
+        primaryLightGroup.appendChild(fragMain);
+        if (isRgbSplit) {
+          chromaRedGroup.appendChild(fragRed);
+          chromaBlueGroup.appendChild(fragBlue);
+          chromaRedGroup.setAttribute('opacity', '0.82');
+          chromaBlueGroup.setAttribute('opacity', '0.82');
+        } else {
+          chromaRedGroup.setAttribute('opacity', '0');
+          chromaBlueGroup.setAttribute('opacity', '0');
+        }
+
+        updateOpticalFiltersAndHUD();
+      }
+
+      /**
+       * Sync SVG bloom filters, reticle radii, and HUD counters
+       */
+      function updateOpticalFiltersAndHUD() {
+        const bloomNorm = state.bloom / 100;
+        const std1 = (bloomNorm * 8.5).toFixed(2);
+        const std2 = (bloomNorm * 22).toFixed(2);
+        bloomBlurStd.setAttribute('stdDeviation', std1);
+        bloomBlurWide.setAttribute('stdDeviation', std2);
+
+        const outerR = state.outerRadius;
+        const innerR = outerR * (state.centerGap / 100);
+        const midR = (outerR + innerR) * 0.5;
+        reticleOuter.setAttribute('r', outerR.toFixed(1));
+        reticleMid.setAttribute('r', midR.toFixed(1));
+        reticleInner.setAttribute('r', innerR.toFixed(1));
+
+        reticleLayer.setAttribute('opacity', state.showReticle ? (state.darkSurface ? '0.45' : '0.32') : '0');
+
+        if (state.darkSurface) {
+          ambientHalo.style.opacity = (0.35 + bloomNorm * 0.65).toFixed(2);
+          gridOverlay.style.opacity = '0.28';
+          primaryLightGroup.style.mixBlendMode = 'screen';
+        } else {
+          ambientHalo.style.opacity = (0.18 + bloomNorm * 0.35).toFixed(2);
+          gridOverlay.style.opacity = '0.12';
+          primaryLightGroup.style.mixBlendMode = 'normal';
+        }
+
+        document.getElementById('hudSpokes').textContent = `${state.spokeCount} SPOKES`;
+        document.getElementById('hudGap').textContent = `${state.centerGap}% APERTURE`;
+        document.getElementById('hudDots').textContent = state.morph >= 96
+          ? 'CONTINUOUS RAYS'
+          : `${state.dotsPerSpoke} NODES/RAY`;
+      }
+
+      /**
+       * Compute optical light color for a given spoke & radial node
+       */
+      function computeOpticalColor(spokeNorm, u, energy, t) {
+        const disp = state.dispersion / 100;
+        const dark = state.darkSurface;
+
+        if (state.spectralMode === 'pureWhite') {
+          if (dark) {
+            const lightness = Math.min(100, Math.round(86 + energy * 14));
+            const sat = Math.round(disp * 22);
+            return `hsl(225, ${sat}%, ${lightness}%)`;
+          } else {
+            const lightness = Math.max(8, Math.round(14 + energy * 18));
+            return `hsl(228, ${Math.round(15 + disp * 25)}%, ${lightness}%)`;
+          }
+        }
+
+        if (state.spectralMode === 'bioluminescent') {
+          const baseHue = 178 + u * (95 + disp * 45) + Math.sin(spokeNorm * Math.PI * 4 + t) * 18 * disp;
+          const sat = dark ? 85 : 78;
+          const lum = dark
+            ? Math.min(92, Math.round(62 + energy * 22))
+            : Math.max(32, Math.round(44 + energy * 16));
+          return `hsl(${baseHue.toFixed(1)}, ${sat}%, ${lum}%)`;
+        }
+
+        // 'prismSpectral' or 'rgbSplit' core beam
+        const spectralHue = (195 + spokeNorm * 360 * (0.35 + disp * 0.95) + u * 75 * disp - t * 18) % 360;
+        const sat = dark ? Math.round(55 + disp * 38) : Math.round(68 + disp * 26);
+        const lum = dark
+          ? Math.min(96, Math.round(68 + (1 - disp) * 22 + energy * 16))
+          : Math.max(34, Math.round(46 + energy * 14));
+        return `hsl(${spectralHue.toFixed(1)}, ${sat}%, ${lum}%)`;
+      }
+
+      /**
+       * Main 60fps Frame Evaluation
+       */
+      function renderOpticalFrame(t) {
+        const S = state.spokeCount;
+        const D = state.dotsPerSpoke;
+        const baseOuter = state.outerRadius;
+        const baseInner = baseOuter * (state.centerGap / 100);
+        const span = Math.max(8, baseOuter - baseInner);
+        const amp = state.amplitude / 100;
+        const twistRad = (state.twist * Math.PI) / 180;
+        const isRgbSplit = state.spectralMode === 'rgbSplit';
+        const disp = state.dispersion / 100;
+
+        // Smooth pointer influence decay
+        const targetStrength = (state.cursorInteract && pointer.active) ? 1 : 0;
+        pointer.strength += (targetStrength - pointer.strength) * 0.08;
+        const pointerAngle = Math.atan2(pointer.y, pointer.x);
+        const pointerDist = Math.hypot(pointer.x, pointer.y);
+
+        // Global subtle rotation for certain presets
+        let globalRot = 0;
+        if (state.preset === 'causticOrbit') {
+          globalRot = t * 0.22;
+        } else if (state.preset === 'refractionRipple') {
+          globalRot = t * 0.06;
+        }
+
+        for (let s = 0; s < S; s++) {
+          const spokeNorm = s / S;
+          const baseAngle = spokeNorm * Math.PI * 2 + globalRot;
+
+          // Pointer proximity calculation (shortest angular distance)
+          let pointerInfluence = 0;
+          if (pointer.strength > 0.005) {
+            let diff = Math.atan2(Math.sin(baseAngle - pointerAngle), Math.cos(baseAngle - pointerAngle));
+            const angularFalloff = Math.exp(-(diff * diff) / 0.28);
+            const radialReach = Math.max(0, 1 - Math.abs(pointerDist - baseOuter * 0.65) / 260);
+            pointerInfluence = angularFalloff * radialReach * pointer.strength;
+          }
+
+          // Spoke-level motion modulation depending on Prism AI preset
+          let spokeRadiusScale = 1;
+          let spokeAngularDeflect = pointerInfluence * 0.14 * Math.sin(baseAngle - pointerAngle);
+          let spokeEnergy = pointerInfluence * 0.6;
+          let dynamicMorph = state.morph / 100;
+
+          if (state.preset === 'refractionRipple') {
+            const wave = Math.sin(spokeNorm * Math.PI * 6 - t * 2.6);
+            spokeRadiusScale = 1 + wave * 0.12 * amp;
+            spokeEnergy += (wave * 0.5 + 0.5) * 0.35 * amp;
+          } else if (state.preset === 'harmonicVoice') {
+            const v1 = Math.sin(spokeNorm * Math.PI * 4 - t * 4.2);
+            const v2 = Math.cos(spokeNorm * Math.PI * 10 + t * 5.8) * 0.55;
+            const v3 = Math.sin(spokeNorm * Math.PI * 2 - t * 2.1) * 0.4;
+            const voiceEnv = (v1 + v2 + v3) / 1.95;
+            spokeRadiusScale = 1 + voiceEnv * 0.28 * amp;
+            spokeEnergy += Math.max(0, voiceEnv) * 0.55 * amp;
+          } else if (state.preset === 'causticOrbit') {
+            const parity = (s % 2 === 0) ? 1 : -1;
+            const shimmer = Math.sin(t * 3.4 + spokeNorm * Math.PI * 8);
+            spokeAngularDeflect += parity * 0.055 * amp * Math.cos(t * 1.8);
+            spokeEnergy += (shimmer * 0.5 + 0.5) * 0.5 * amp;
+          } else if (state.preset === 'dotCoalescence') {
+            const cycle = (Math.sin(t * 1.6 - spokeNorm * Math.PI * 2) + 1) * 0.5;
+            const eased = cycle * cycle * (3 - 2 * cycle);
+            dynamicMorph = Math.min(1, Math.max(0, (state.morph / 100) * 0.35 + eased * 0.85 * amp));
+            spokeAngularDeflect += (1 - eased) * Math.sin(s * 1.7 + t * 2) * 0.09 * amp;
+          }
+
+          const effectiveOuter = baseInner + span * spokeRadiusScale + pointerInfluence * 24;
+          const effectiveSpan = Math.max(6, effectiveOuter - baseInner);
+          const segmentStep = effectiveSpan / D;
+
+          const spokeMainNodes = primaryNodes[s];
+          const spokeRedNodes = redNodes[s];
+          const spokeBlueNodes = blueNodes[s];
+
+          for (let d = 0; d < D; d++) {
+            const u = D === 1 ? 0.5 : d / (D - 1);
+            const cellCenterU = (d + 0.5) / D;
+
+            let radialOffset = 0;
+            let nodeSizeMult = 1;
+            let nodeOpacity = 1;
+            let localEnergy = spokeEnergy;
+            let localMorph = dynamicMorph;
+
+            if (state.preset === 'photonStream') {
+              const streamPhase = (cellCenterU - t * 0.75) % 1;
+              const wrapped = streamPhase < 0 ? streamPhase + 1 : streamPhase;
+              const packet = Math.exp(-Math.pow((wrapped - 0.5) * 4.2, 2));
+              nodeSizeMult = 0.65 + packet * 0.95 * amp;
+              localEnergy += packet * 0.75 * amp;
+              nodeOpacity = 0.28 + packet * 0.72;
+              localMorph = Math.min(1, dynamicMorph + packet * 0.35 * amp);
+            } else if (state.preset === 'refractionRipple') {
+              const ripple = Math.sin(cellCenterU * Math.PI * 2.5 - t * 3.4 + spokeNorm * Math.PI * 2);
+              radialOffset = ripple * (segmentStep * 0.28 * amp);
+              nodeSizeMult = 1 + ripple * 0.25 * amp;
+              localEnergy += Math.max(0, ripple) * 0.35 * amp;
+            } else if (state.preset === 'prismFocus') {
+              const focusCycle = Math.sin(t * 2.2);
+              const pull = (1 - cellCenterU) * focusCycle * (effectiveSpan * 0.22 * amp);
+              radialOffset = pull;
+              const coreBoost = Math.max(0, -focusCycle) * (1 - cellCenterU);
+              nodeSizeMult = 1 + coreBoost * 0.65 * amp;
+              localEnergy += coreBoost * 0.85 * amp;
+            } else if (state.preset === 'causticOrbit') {
+              const causticWave = Math.sin(cellCenterU * Math.PI * 3 + t * 4.0 + (s % 3));
+              nodeOpacity = 0.45 + (causticWave * 0.5 + 0.5) * 0.55;
+            }
+
+            const taperFactor = 1 + (state.taper / 100) * (u - 0.5) * 1.4;
+            const radiusPx = Math.max(0.6, state.thickness * taperFactor * nodeSizeMult * (1 + pointerInfluence * 0.35));
+
+            const falloffNorm = state.falloff / 100;
+            let falloffAlpha = 1;
+            if (falloffNorm > 0) {
+              falloffAlpha = 1 - falloffNorm * Math.pow(u, 1.35);
+            } else if (falloffNorm < 0) {
+              falloffAlpha = 1 - Math.abs(falloffNorm) * Math.pow(1 - u, 1.35);
+            }
+            const finalOpacity = Math.min(1, Math.max(0, nodeOpacity * falloffAlpha));
+
+            const halfLen = localMorph * (segmentStep * 0.52);
+            const rCenter = baseInner + cellCenterU * effectiveSpan + radialOffset;
+            const rStart = Math.max(baseInner * 0.85, rCenter - halfLen);
+            const rEnd = Math.max(rStart, rCenter + halfLen);
+
+            const radialRatio = Math.max(0, (rStart - baseInner) / effectiveSpan);
+            const angleStart = baseAngle + twistRad * radialRatio + spokeAngularDeflect;
+            const angleEnd = baseAngle + twistRad * radialRatio + spokeAngularDeflect;
+
+            const x1 = Math.cos(angleStart) * rStart;
+            const y1 = Math.sin(angleStart) * rStart;
+            const x2 = Math.cos(angleEnd) * rEnd;
+            const y2 = Math.sin(angleEnd) * rEnd;
+
+            const strokeColor = computeOpticalColor(spokeNorm, u, localEnergy, t);
+            const strokeWidth = (radiusPx * 2).toFixed(2);
+
+            const line = spokeMainNodes[d];
+            line.setAttribute('x1', x1.toFixed(2));
+            line.setAttribute('y1', y1.toFixed(2));
+            line.setAttribute('x2', x2.toFixed(2));
+            line.setAttribute('y2', y2.toFixed(2));
+            line.setAttribute('stroke', strokeColor);
+            line.setAttribute('stroke-width', strokeWidth);
+            line.setAttribute('stroke-opacity', finalOpacity.toFixed(3));
+
+            if (isRgbSplit && spokeRedNodes[d] && spokeBlueNodes[d]) {
+              const splitPx = (1.5 + disp * 6.5) * (0.35 + u * 0.85) * (1 + pointerInfluence * 1.4);
+              const perpAngle = angleEnd + Math.PI * 0.5;
+              const dx = Math.cos(perpAngle) * splitPx;
+              const dy = Math.sin(perpAngle) * splitPx;
+
+              const rLine = spokeRedNodes[d];
+              rLine.setAttribute('x1', (x1 + dx).toFixed(2));
+              rLine.setAttribute('y1', (y1 + dy).toFixed(2));
+              rLine.setAttribute('x2', (x2 + dx).toFixed(2));
+              rLine.setAttribute('y2', (y2 + dy).toFixed(2));
+              rLine.setAttribute('stroke-width', strokeWidth);
+              rLine.setAttribute('stroke-opacity', (finalOpacity * 0.78).toFixed(3));
+
+              const bLine = spokeBlueNodes[d];
+              bLine.setAttribute('x1', (x1 - dx).toFixed(2));
+              bLine.setAttribute('y1', (y1 - dy).toFixed(2));
+              bLine.setAttribute('x2', (x2 - dx).toFixed(2));
+              bLine.setAttribute('y2', (y2 - dy).toFixed(2));
+              bLine.setAttribute('stroke-width', strokeWidth);
+              bLine.setAttribute('stroke-opacity', (finalOpacity * 0.78).toFixed(3));
+            }
+          }
+        }
+      }
+
+      /**
+       * 60fps Animation Loop
+       */
+      function animate(timestamp) {
+        if (lastTimestamp === null) lastTimestamp = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+        lastTimestamp = timestamp;
+
+        if (state.isPlaying) {
+          elapsedTime += dt * state.speed;
+        }
+
+        renderOpticalFrame(elapsedTime);
+        requestAnimationFrame(animate);
+      }
+
+      /**
+       * Export Clean Static Vector Frame (.SVG)
+       */
+      function exportStaticSVG() {
+        const clone = prismSvg.cloneNode(true);
+        const reticle = clone.querySelector('#reticleLayer');
+        if (reticle) reticle.remove();
+
+        clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        clone.setAttribute('width', '600');
+        clone.setAttribute('height', '600');
+
+        const serializer = new XMLSerializer();
+        const svgText = '<?xml version="1.0" encoding="UTF-8"?>\n' + serializer.serializeToString(clone);
+        downloadFile(svgText, `prism-light-mark-${state.spokeCount}s-${state.centerGap}gap.svg`, 'image/svg+xml');
+        notify('Exported static Prism vector (.SVG)');
+      }
+
+      /**
+       * Export Self-Contained Animated SVG
+       */
+      function exportAnimatedSVG() {
+        const clone = prismSvg.cloneNode(true);
+        const reticle = clone.querySelector('#reticleLayer');
+        if (reticle) reticle.remove();
+
+        clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        clone.setAttribute('width', '600');
+        clone.setAttribute('height', '600');
+
+        const scriptEl = document.createElementNS('http://www.w3.org/2000/svg', 'script');
+        scriptEl.textContent = `
+          (function() {
+            const cfg = ${JSON.stringify(state)};
+            const mainGroup = document.getElementById('primaryLightGroup');
+            const lines = Array.from(mainGroup.querySelectorAll('line'));
+            const S = cfg.spokeCount;
+            const D = cfg.dotsPerSpoke;
+            let t = 0, last = null;
+
+            function colorFor(sNorm, u, energy, time) {
+              const disp = cfg.dispersion / 100;
+              if (cfg.spectralMode === 'pureWhite') {
+                return 'hsl(225,' + Math.round(disp * 22) + '%,' + Math.min(100, Math.round(86 + energy * 14)) + '%)';
+              }
+              if (cfg.spectralMode === 'bioluminescent') {
+                const h = 178 + u * (95 + disp * 45) + Math.sin(sNorm * Math.PI * 4 + time) * 18 * disp;
+                return 'hsl(' + h.toFixed(1) + ',82%,' + Math.min(92, Math.round(62 + energy * 22)) + '%)';
+              }
+              const h = (195 + sNorm * 360 * (0.35 + disp * 0.95) + u * 75 * disp - time * 18) % 360;
+              const l = Math.min(96, Math.round(68 + (1 - disp) * 22 + energy * 16));
+              return 'hsl(' + h.toFixed(1) + ',' + Math.round(55 + disp * 38) + '%,' + l + '%)';
+            }
+
+            function tick(now) {
+              if (!last) last = now;
+              const dt = Math.min(0.05, (now - last) / 1000);
+              last = now;
+              t += dt * cfg.speed;
+
+              const baseOuter = cfg.outerRadius;
+              const baseInner = baseOuter * (cfg.centerGap / 100);
+              const span = Math.max(8, baseOuter - baseInner);
+              const amp = cfg.amplitude / 100;
+              const twistRad = (cfg.twist * Math.PI) / 180;
+              const globalRot = cfg.preset === 'causticOrbit' ? t * 0.22 : (cfg.preset === 'refractionRipple' ? t * 0.06 : 0);
+
+              for (let s = 0; s < S; s++) {
+                const sNorm = s / S;
+                const baseAngle = sNorm * Math.PI * 2 + globalRot;
+                let rScale = 1, aDeflect = 0, sEnergy = 0, dynMorph = cfg.morph / 100;
+
+                if (cfg.preset === 'refractionRipple') {
+                  const w = Math.sin(sNorm * Math.PI * 6 - t * 2.6);
+                  rScale = 1 + w * 0.12 * amp;
+                  sEnergy = (w * 0.5 + 0.5) * 0.35 * amp;
+                } else if (cfg.preset === 'harmonicVoice') {
+                  const v = (Math.sin(sNorm * Math.PI * 4 - t * 4.2) + Math.cos(sNorm * Math.PI * 10 + t * 5.8) * 0.55) / 1.55;
+                  rScale = 1 + v * 0.28 * amp;
+                  sEnergy = Math.max(0, v) * 0.55 * amp;
+                } else if (cfg.preset === 'dotCoalescence') {
+                  const c = (Math.sin(t * 1.6 - sNorm * Math.PI * 2) + 1) * 0.5;
+                  const eased = c * c * (3 - 2 * c);
+                  dynMorph = Math.min(1, Math.max(0, dynMorph * 0.35 + eased * 0.85 * amp));
+                } else if (cfg.preset === 'causticOrbit') {
+                  aDeflect = ((s % 2 === 0) ? 1 : -1) * 0.055 * amp * Math.cos(t * 1.8);
+                }
+
+                const effOuter = baseInner + span * rScale;
+                const effSpan = Math.max(6, effOuter - baseInner);
+                const segStep = effSpan / D;
+
+                for (let d = 0; d < D; d++) {
+                  const idx = s * D + d;
+                  const line = lines[idx];
+                  if (!line) continue;
+                  const u = D === 1 ? 0.5 : d / (D - 1);
+                  const cellU = (d + 0.5) / D;
+                  let rOff = 0, sizeM = 1, op = 1, lEnergy = sEnergy, lMorph = dynMorph;
+
+                  if (cfg.preset === 'photonStream') {
+                    const pRaw = (cellU - t * 0.75) % 1;
+                    const w = pRaw < 0 ? pRaw + 1 : pRaw;
+                    const pkt = Math.exp(-Math.pow((w - 0.5) * 4.2, 2));
+                    sizeM = 0.65 + pkt * 0.95 * amp;
+                    lEnergy += pkt * 0.75 * amp;
+                    op = 0.28 + pkt * 0.72;
+                  } else if (cfg.preset === 'refractionRipple') {
+                    const rip = Math.sin(cellU * Math.PI * 2.5 - t * 3.4 + sNorm * Math.PI * 2);
+                    rOff = rip * (segStep * 0.28 * amp);
+                    sizeM = 1 + rip * 0.25 * amp;
+                  } else if (cfg.preset === 'prismFocus') {
+                    const fc = Math.sin(t * 2.2);
+                    rOff = (1 - cellU) * fc * (effSpan * 0.22 * amp);
+                    const cb = Math.max(0, -fc) * (1 - cellU);
+                    sizeM = 1 + cb * 0.65 * amp;
+                    lEnergy += cb * 0.85 * amp;
+                  }
+
+                  const taper = 1 + (cfg.taper / 100) * (u - 0.5) * 1.4;
+                  const radPx = Math.max(0.7, cfg.thickness * taper * sizeM);
+                  const halfLen = lMorph * (segStep * 0.52);
+                  const rC = baseInner + cellU * effSpan + rOff;
+                  const r1 = Math.max(baseInner * 0.85, rC - halfLen);
+                  const r2 = Math.max(r1, rC + halfLen);
+                  const a1 = baseAngle + twistRad * Math.max(0, (r1 - baseInner) / effSpan) + aDeflect;
+                  const a2 = baseAngle + twistRad * Math.max(0, (r2 - baseInner) / effSpan) + aDeflect;
+
+                  line.setAttribute('x1', (Math.cos(a1) * r1).toFixed(2));
+                  line.setAttribute('y1', (Math.sin(a1) * r1).toFixed(2));
+                  line.setAttribute('x2', (Math.cos(a2) * r2).toFixed(2));
+                  line.setAttribute('y2', (Math.sin(a2) * r2).toFixed(2));
+                  line.setAttribute('stroke', colorFor(sNorm, u, lEnergy, t));
+                  line.setAttribute('stroke-width', (radPx * 2).toFixed(2));
+                  line.setAttribute('stroke-opacity', op.toFixed(3));
+                }
+              }
+              requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+          })();
+        `;
+        clone.appendChild(scriptEl);
+
+        const serializer = new XMLSerializer();
+        const svgText = '<?xml version="1.0" encoding="UTF-8"?>\n' + serializer.serializeToString(clone);
+        downloadFile(svgText, `prism-animated-${state.preset}.svg`, 'image/svg+xml');
+        notify('Exported self-contained Animated SVG');
+      }
+
+      function downloadFile(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      /**
+       * Copy Design & Motion Tokens JSON to clipboard
+       */
+      function copyDesignTokens() {
+        const tokens = JSON.stringify({
+          brand: 'Prism AI',
+          component: 'RadialLightAperture',
+          geometry: {
+            spokes: state.spokeCount,
+            centerApertureGapPercent: state.centerGap,
+            nodesPerSpoke: state.dotsPerSpoke,
+            dotToBeamCoalescencePercent: state.morph,
+            baseNodeRadiusPx: state.thickness,
+            radialTaperPercent: state.taper,
+            refractionTwistDeg: state.twist
+          },
+          optics: {
+            spectralMode: state.spectralMode,
+            dispersionSpreadPercent: state.dispersion,
+            bloomIntensityPercent: state.bloom,
+            radialFalloffPercent: state.falloff
+          },
+          kinetics: {
+            aiStatePreset: state.preset,
+            speedMultiplier: state.speed,
+            energyAmplitudePercent: state.amplitude
+          }
+        }, null, 2);
+
+        const ta = document.createElement('textarea');
+        ta.value = tokens;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          notify('Copied Prism motion tokens to clipboard');
+        } catch (err) {
+          notify('Could not copy tokens');
+        }
+        document.body.removeChild(ta);
+      }
+
+      /**
+       * Pointer / Touch Light Interaction on Viewport
+       */
+      function bindPointerEvents() {
+        const updatePointer = (clientX, clientY) => {
+          const rect = prismSvg.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          // Map screen coordinates into SVG viewBox (-300..300)
+          const normX = ((clientX - rect.left) / rect.width) * 600 - 300;
+          const normY = ((clientY - rect.top) / rect.height) * 600 - 300;
+          pointer.x = normX;
+          pointer.y = normY;
+          pointer.active = true;
+        };
+
+        opticalCanvas.addEventListener('mousemove', (e) => updatePointer(e.clientX, e.clientY));
+        opticalCanvas.addEventListener('mouseleave', () => { pointer.active = false; });
+        opticalCanvas.addEventListener('touchmove', (e) => {
+          if (e.touches && e.touches[0]) {
+            updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+        opticalCanvas.addEventListener('touchend', () => { pointer.active = false; });
+      }
+
+      /**
+       * Bind UI Sliders, Presets, Surface Toggles & Reset Buttons
+       */
+      function bindUI() {
+        const sliderConfigs = [
+          { id: 'morphSlider', valId: 'morphVal', key: 'morph', fmt: v => `${v}%`, after: updateOpticalFiltersAndHUD },
+          { id: 'dotsPerSpokeSlider', valId: 'dotsPerSpokeVal', key: 'dotsPerSpoke', fmt: v => `${v}`, after: rebuildNodePools },
+          { id: 'taperSlider', valId: 'taperVal', key: 'taper', fmt: v => `${v > 0 ? '+' : ''}${v}%` },
+          { id: 'dispersionSlider', valId: 'dispersionVal', key: 'dispersion', fmt: v => `${v}%` },
+          { id: 'bloomSlider', valId: 'bloomVal', key: 'bloom', fmt: v => `${v}%`, after: updateOpticalFiltersAndHUD },
+          { id: 'falloffSlider', valId: 'falloffVal', key: 'falloff', fmt: v => `${v > 0 ? '+' : ''}${v}%` },
+          { id: 'spokeCountSlider', valId: 'spokeCountVal', key: 'spokeCount', fmt: v => `${v}`, after: rebuildNodePools },
+          { id: 'centerGapSlider', valId: 'centerGapVal', key: 'centerGap', fmt: v => `${v}%`, after: updateOpticalFiltersAndHUD },
+          { id: 'thicknessSlider', valId: 'thicknessVal', key: 'thickness', fmt: v => `${v.toFixed(1)}px` },
+          { id: 'speedSlider', valId: 'speedVal', key: 'speed', fmt: v => `${v.toFixed(1)}x` },
+          { id: 'amplitudeSlider', valId: 'amplitudeVal', key: 'amplitude', fmt: v => `${v}%` },
+          { id: 'twistSlider', valId: 'twistVal', key: 'twist', fmt: v => `${v}°` }
+        ];
+
+        sliderConfigs.forEach(cfg => {
+          const el = document.getElementById(cfg.id);
+          const readout = document.getElementById(cfg.valId);
+          el.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            state[cfg.key] = val;
+            readout.textContent = cfg.fmt(val);
+            if (cfg.after) cfg.after();
+          });
+        });
+
+        // Individual parameter reset buttons
+        document.querySelectorAll('.reset-param').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const key = btn.dataset.resetKey;
+            state[key] = DEFAULT_STATE[key];
+            const cfg = sliderConfigs.find(c => c.key === key);
+            if (cfg) {
+              document.getElementById(cfg.id).value = state[key];
+              document.getElementById(cfg.valId).textContent = cfg.fmt(state[key]);
+              if (cfg.after) cfg.after();
+            }
+          });
+        });
+
+        // AI Motion Presets
+        const presetNames = {
+          refractionRipple: 'IDLE · REFRACTION RIPPLE',
+          photonStream: 'THINKING · PHOTON STREAM',
+          dotCoalescence: 'AWAKENING · DOT COALESCENCE',
+          harmonicVoice: 'LISTENING · HARMONIC VOICE',
+          causticOrbit: 'OPTICS · CAUSTIC SHIMMER',
+          prismFocus: 'FOCUS · APERTURE CONVERGENCE'
+        };
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.preset = btn.dataset.preset;
+            document.getElementById('hudStateLabel').textContent = presetNames[state.preset] || state.preset.toUpperCase();
+            document.querySelectorAll('.preset-btn').forEach(b => {
+              const active = b === btn;
+              b.className = active
+                ? 'preset-btn px-2.5 py-2 rounded-lg text-left border transition bg-indigo-500/15 border-indigo-400/60 text-white'
+                : 'preset-btn px-2.5 py-2 rounded-lg text-left border transition bg-prism-surface border-prism-border text-slate-300 hover:border-slate-600';
+              const sub = b.querySelector('div:nth-child(2)');
+              if (sub) {
+                sub.className = active
+                  ? 'text-[10px] text-indigo-200/75 mt-0.5'
+                  : 'text-[10px] text-slate-400 mt-0.5';
+              }
+            });
+          });
+        });
+
+        // Spectral Mode Selector
+        document.querySelectorAll('.spectral-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.spectralMode = btn.dataset.spectral;
+            document.querySelectorAll('.spectral-btn').forEach(b => {
+              const active = b === btn;
+              b.className = active
+                ? 'spectral-btn px-2.5 py-2 rounded-lg text-xs font-medium text-left border transition bg-indigo-500/15 border-indigo-400/60 text-white flex items-center gap-2'
+                : 'spectral-btn px-2.5 py-2 rounded-lg text-xs font-medium text-left border transition bg-prism-surface border-prism-border text-slate-300 hover:border-slate-600 flex items-center gap-2';
+            });
+            rebuildNodePools();
+          });
+        });
+
+        // Dark Optical vs Light Paper/Gallery Stage Toggle
+        const themeSurfaceBtn = document.getElementById('themeSurfaceBtn');
+        themeSurfaceBtn.addEventListener('click', () => {
+          state.darkSurface = !state.darkSurface;
+          const surfaceDot = document.getElementById('surfaceDot');
+          const surfaceLabel = document.getElementById('surfaceLabel');
+          if (state.darkSurface) {
+            opticalCanvas.style.backgroundColor = '#06070A';
+            surfaceDot.className = 'w-2 h-2 rounded-full bg-indigo-400 shadow-[0_0_6px_#818CF8]';
+            surfaceLabel.textContent = 'Dark Optical';
+          } else {
+            opticalCanvas.style.backgroundColor = '#F4F5F8';
+            surfaceDot.className = 'w-2 h-2 rounded-full bg-slate-900';
+            surfaceLabel.textContent = 'Light Gallery';
+          }
+          updateOpticalFiltersAndHUD();
+        });
+
+        // Reticle Toggle
+        document.getElementById('toggleGuidesBtn').addEventListener('click', () => {
+          state.showReticle = !state.showReticle;
+          updateOpticalFiltersAndHUD();
+        });
+
+        // Cursor Light Interaction Toggle
+        const cursorBtn = document.getElementById('cursorInteractBtn');
+        cursorBtn.addEventListener('click', () => {
+          state.cursorInteract = !state.cursorInteract;
+          cursorBtn.className = state.cursorInteract
+            ? 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-500/40 transition flex items-center gap-1.5'
+            : 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-prism-surface hover:bg-slate-800 text-slate-400 border border-prism-border transition flex items-center gap-1.5';
+        });
+
+        // Play / Pause Toggle
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        playPauseBtn.addEventListener('click', () => {
+          state.isPlaying = !state.isPlaying;
+          document.getElementById('playPauseText').textContent = state.isPlaying ? 'Pause' : 'Play';
+          document.getElementById('playPauseIcon').innerHTML = state.isPlaying
+            ? '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
+            : '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+          document.getElementById('liveIndicatorDot').className = state.isPlaying
+            ? 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse'
+            : 'w-1.5 h-1.5 rounded-full bg-amber-400';
+        });
+
+        // Full Reset
+        document.getElementById('resetAllBtn').addEventListener('click', () => {
+          state = { ...DEFAULT_STATE };
+          elapsedTime = 0;
+
+          sliderConfigs.forEach(cfg => {
+            document.getElementById(cfg.id).value = state[cfg.key];
+            document.getElementById(cfg.valId).textContent = cfg.fmt(state[cfg.key]);
+          });
+
+          opticalCanvas.style.backgroundColor = '#F4F5F8';
+          document.getElementById('surfaceDot').className = 'w-2 h-2 rounded-full bg-slate-900';
+          document.getElementById('surfaceLabel').textContent = 'Light Gallery';
+
+          document.querySelector('.preset-btn[data-preset="refractionRipple"]').click();
+          document.querySelector('.spectral-btn[data-spectral="prismSpectral"]').click();
+          rebuildNodePools();
+          notify('Reset Prism to 32 spokes · 40% aperture');
+        });
+
+        // Export & Token Buttons (Header + Sidebar)
+        document.getElementById('exportSvgBtn').addEventListener('click', exportStaticSVG);
+        document.getElementById('headerExportSvgBtn').addEventListener('click', exportStaticSVG);
+        document.getElementById('exportAnimSvgBtn').addEventListener('click', exportAnimatedSVG);
+        document.getElementById('headerExportAnimBtn').addEventListener('click', exportAnimatedSVG);
+        document.getElementById('copyTokensBtn').addEventListener('click', copyDesignTokens);
+        document.getElementById('headerCopyTokensBtn').addEventListener('click', copyDesignTokens);
+      }
+
+      // Initialize Studio
+      window.addEventListener('DOMContentLoaded', () => {
+        bindUI();
+        bindPointerEvents();
+        rebuildNodePools();
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
+</html>
